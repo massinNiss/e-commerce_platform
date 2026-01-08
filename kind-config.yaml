@@ -1,0 +1,29 @@
+# Kind cluster configuration - Magic-Box Production Cluster
+# Multi-node architecture with 1 control-plane + 3 workers for fault tolerance
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: magic-box
+nodes:
+# Control Plane Node - Kubernetes API, Scheduler, Controller Manager
+- role: control-plane
+  kubeadmConfigPatches:
+  - |
+    kind: InitConfiguration
+    nodeRegistration:
+      kubeletExtraArgs:
+        node-labels: "ingress-ready=true"
+  extraPortMappings:
+  # Map port 80 for HTTP traffic
+  - containerPort: 80
+    hostPort: 80
+    protocol: TCP
+  # Map port 443 for HTTPS traffic  
+  - containerPort: 443
+    hostPort: 443
+    protocol: TCP
+# Worker Node 1
+- role: worker
+# Worker Node 2
+- role: worker
+# Worker Node 3
+- role: worker

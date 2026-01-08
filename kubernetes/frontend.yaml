@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: unified-frontend
+  labels:
+    app: unified-frontend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: unified-frontend
+  template:
+    metadata:
+      labels:
+        app: unified-frontend
+    spec:
+      containers:
+      - name: unified-frontend
+        image: unified-frontend:v8
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 80
+        env:
+        # In K8s, Ingress will route /api/... calls to backends.
+        # So Frontend can treat these as relative paths or use the same domain.
+        - name: VITE_AUTH_API_URL
+          value: "/api/auth"
+        - name: VITE_ORDER_API_URL
+          value: "/api/orders"
+        - name: VITE_PAYMENT_API_URL
+          value: "/api/payments"
+        - name: VITE_PRODUCT_API_URL
+          value: "/api/products"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: unified-frontend
+spec:
+  selector:
+    app: unified-frontend
+  ports:
+  - port: 80
+    targetPort: 80

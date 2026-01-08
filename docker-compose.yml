@@ -1,0 +1,284 @@
+services:
+  # ============================================
+  # NGINX API Gateway
+  # ============================================
+  nginx:
+    image: nginx:alpine
+    container_name: ecommerce-gateway
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - auth-frontend
+      - order-frontend
+      - payment-frontend
+      - product-frontend
+      - unified-frontend
+    networks:
+      - ecommerce-network
+
+  # ============================================
+  # UNIFIED FRONTEND
+  # ============================================
+  unified-frontend:
+    build:
+      context: ./unified-frontend
+      dockerfile: Dockerfile
+    container_name: ecommerce-unified-frontend
+    restart: unless-stopped
+    environment:
+      - VITE_AUTH_API_URL=http://localhost/api/auth
+      - VITE_ORDER_API_URL=http://localhost/api/orders
+      - VITE_PAYMENT_API_URL=http://localhost/api/payments
+      - VITE_PRODUCT_API_URL=http://localhost/api/products
+    networks:
+      - ecommerce-network
+
+  # ============================================
+  # AUTH SERVICE
+  # ============================================
+  auth-db:
+    image: postgres:16-alpine
+    container_name: auth-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: authdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: aissam2020
+    ports:
+      - "5432:5432"
+    volumes:
+      - auth_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ecommerce-network
+
+  auth-backend:
+    build:
+      context: ./ecommerce-platform-feature-auth-service/auth-service/backend
+      dockerfile: Dockerfile
+    container_name: auth-backend
+    restart: unless-stopped
+    depends_on:
+      auth-db:
+        condition: service_healthy
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DATABASE_URL=postgresql+psycopg://postgres:aissam2020@auth-db:5432/authdb
+      - POSTGRES_SERVER=auth-db
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=authdb
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=aissam2020
+      - SECRET_KEY=your-secret-key-here-change-this-in-production
+      - FIRST_SUPERUSER=admin@localhost.com
+      - FIRST_SUPERUSER_PASSWORD=AdminPassword123!
+      - PROJECT_NAME=E-Commerce Auth Service
+      - ENVIRONMENT=local
+      - BACKEND_CORS_ORIGINS=http://localhost,http://localhost:80,http://unified-frontend,http://auth-frontend
+      - FRONTEND_HOST=http://localhost
+      - SMTP_HOST=smtp.gmail.com
+      - SMTP_PORT=587
+      - SMTP_USER=issamlakhyari452@gmail.com
+      - SMTP_PASSWORD=gmhyrqinfvywxfjs
+      - EMAILS_FROM_EMAIL=issamlakhyari452@gmail.com
+      - SMTP_TLS=True
+      - SMTP_SSL=False
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/utils/health-check/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  auth-frontend:
+    build:
+      context: ./ecommerce-platform-feature-auth-service/auth-service/frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost/api/auth
+    container_name: auth-frontend
+    restart: unless-stopped
+    depends_on:
+      - auth-backend
+    networks:
+      - ecommerce-network
+
+  # ============================================
+  # ORDER SERVICE
+  # ============================================
+  order-db:
+    image: postgres:16-alpine
+    container_name: order-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: orderdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: aissam2020
+    volumes:
+      - order_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ecommerce-network
+
+  order-backend:
+    build:
+      context: ./ecommerce-platform-feature-order-service/order-service/backend
+      dockerfile: Dockerfile
+    container_name: order-backend
+    restart: unless-stopped
+    depends_on:
+      order-db:
+        condition: service_healthy
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DATABASE_URL=postgresql+psycopg://postgres:aissam2020@order-db:5432/orderdb
+      - POSTGRES_SERVER=order-db
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=orderdb
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=aissam2020
+      - SECRET_KEY=order-service-secret-key-change-in-production
+      - PROJECT_NAME=Order Service
+      - ENVIRONMENT=local
+      - BACKEND_CORS_ORIGINS=http://localhost,http://localhost:80,http://unified-frontend,http://order-frontend
+      - AUTH_SERVICE_URL=http://auth-backend:8000
+      - PRODUCT_SERVICE_URL=http://product-backend:5000
+      - PAYMENT_SERVICE_URL=http://payment-backend:8000
+    networks:
+      - ecommerce-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/utils/health-check/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  order-frontend:
+    build:
+      context: ./ecommerce-platform-feature-order-service/order-service/frontend
+      dockerfile: Dockerfile
+    container_name: order-frontend
+    restart: unless-stopped
+    depends_on:
+      - order-backend
+    environment:
+      VITE_API_BASE: http://localhost/api/orders
+    networks:
+      - ecommerce-network
+
+  # ============================================
+  # PAYMENT SERVICE
+  # ============================================
+  payment-backend:
+    build:
+      context: ./ecommerce-platform-feature-payment-service/payment-service-backend
+      dockerfile: Dockerfile
+    container_name: payment-backend
+    restart: unless-stopped
+    environment:
+      - DATABASE_URL=sqlite+aiosqlite:///./payment.db
+      - SECRET_KEY=payment-service-secret-key
+      - CORS_ORIGINS=http://localhost,http://localhost:80,http://unified-frontend,http://payment-frontend
+      - MAIL_USERNAME=issamlakhyari452@gmail.com
+      - MAIL_PASSWORD=gmhyrqinfvywxfjs
+      - MAIL_FROM=issamlakhyari452@gmail.com
+      - MAIL_PORT=587
+      - MAIL_SERVER=smtp.gmail.com
+      - MAIL_STARTTLS=True
+      - MAIL_SSL_TLS=False
+      - USE_CREDENTIALS=True
+      - VALIDATE_CERTS=True
+    volumes:
+      - payment_data:/app
+    networks:
+      - ecommerce-network
+
+  payment-frontend:
+    build:
+      context: ./ecommerce-platform-feature-payment-service/payment-service-frontend
+      dockerfile: Dockerfile
+    container_name: payment-frontend
+    restart: unless-stopped
+    depends_on:
+      - payment-backend
+    networks:
+      - ecommerce-network
+
+  # ============================================
+  # PRODUCT SERVICE
+  # ============================================
+  product-db:
+    image: mysql:8
+    container_name: product-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: eshop
+    volumes:
+      - product_mysql_data:/var/lib/mysql
+      - ./ecommerce-platform-feature-product-service/mysql-init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - ecommerce-network
+
+  product-backend:
+    build:
+      context: ./ecommerce-platform-feature-product-service/backend
+      dockerfile: Dockerfile
+    container_name: product-backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: product-db
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_NAME: eshop
+    depends_on:
+      product-db:
+        condition: service_healthy
+    networks:
+      - ecommerce-network
+
+  product-frontend:
+    build:
+      context: ./ecommerce-platform-feature-product-service
+      dockerfile: Dockerfile
+    container_name: product-frontend
+    restart: unless-stopped
+    depends_on:
+      - product-backend
+    networks:
+      - ecommerce-network
+
+# ============================================
+# VOLUMES
+# ============================================
+volumes:
+  auth_postgres_data:
+  order_postgres_data:
+  payment_data:
+  product_mysql_data:
+
+# ============================================
+# NETWORKS
+# ============================================
+networks:
+  ecommerce-network:
+    driver: bridge

@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-backend
+  namespace: default
+spec:
+  selector:
+    app: payment-backend
+  ports:
+  - protocol: TCP
+    port: 8000
+    targetPort: 8000
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-frontend
+  namespace: default
+spec:
+  selector:
+    app: payment-frontend
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 80
+  type: LoadBalancer # Or NodePort/ClusterIP depending on environment

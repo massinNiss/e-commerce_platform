@@ -1,0 +1,20 @@
+# ServiceMonitor for recommendation-backend
+# This tells Prometheus to scrape metrics from the recommendation-backend service
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: recommendation-backend
+  namespace: monitoring
+  labels:
+    release: prometheus  # Required for the Prometheus Operator to pick this up
+spec:
+  namespaceSelector:
+    matchNames:
+      - default  # The namespace where recommendation-backend runs
+  selector:
+    matchLabels:
+      app: recommendation-backend  # Must match the service labels
+  endpoints:
+  - port: http
+    path: /metrics
+    interval: 15s

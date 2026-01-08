@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-backend
+  labels:
+    app: auth-backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: auth-backend
+  template:
+    metadata:
+      labels:
+        app: auth-backend
+    spec:
+      containers:
+      - name: auth-backend
+        image: auth-backend:v3
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8000
+        env:
+        - name: POSTGRES_USER
+          valueFrom:
+            secretKeyRef:
+              name: db-secrets
+              key: postgres-user
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: db-secrets
+              key: auth-db-password
+        - name: DATABASE_URL
+          value: "postgresql+psycopg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@auth-db:5432/authdb"
+        - name: SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: jwt-secret-key
+        - name: FIRST_SUPERUSER
+          value: "admin@localhost.com"
+        - name: FIRST_SUPERUSER_PASSWORD
+          value: "AdminPassword123!"
+        - name: PROJECT_NAME
+          value: "E-Commerce Auth Service"
+        - name: POSTGRES_SERVER
+          value: "auth-db"
+        - name: POSTGRES_PORT
+          value: "5432"
+        - name: POSTGRES_DB
+          value: "authdb"
+        # SMTP Email Configuration for password reset
+        - name: SMTP_HOST
+          value: "smtp.gmail.com"
+        - name: SMTP_PORT
+          value: "587"
+        - name: SMTP_TLS
+          value: "true"
+        - name: SMTP_USER
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: smtp-username
+        - name: SMTP_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: smtp-password
+        - name: EMAILS_FROM_EMAIL
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: smtp-username
+        - name: FRONTEND_HOST
+          value: "http://localhost"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-backend
+spec:
+  selector:
+    app: auth-backend
+  ports:
+  - port: 8000
+    targetPort: 8000
+

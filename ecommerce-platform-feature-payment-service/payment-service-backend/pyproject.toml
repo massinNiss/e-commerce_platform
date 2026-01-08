@@ -1,0 +1,28 @@
+[tool.poetry]
+name = "payment-service-backend"
+version = "0.1.0"
+description = "Payment Processing Microservice"
+authors = ["Massine <massine@example.com>"]
+package-mode = false
+
+[tool.poetry.dependencies]
+python = "^3.11"
+fastapi = "^0.109.0"
+uvicorn = {extras = ["standard"], version = "^0.27.0"}
+sqlalchemy = "^2.0.25"
+asyncpg = "^0.29.0"
+pydantic = "^2.6.0"
+pydantic-settings = "^2.1.0"
+alembic = "^1.13.1"
+httpx = "^0.26.0"
+aiosqlite = "^0.20.0"
+fastapi-mail = "^1.4.1"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.0.0"
+black = "^24.1.0"
+isort = "^5.13.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

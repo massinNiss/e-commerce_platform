@@ -1,0 +1,208 @@
+# Auth Service Ingress
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: auth-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /api/v1/$2
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /api/auth(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: auth-backend
+            port:
+              number: 8000
+---
+# Orders Service Ingress
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: orders-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /api/v1/$2
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /api/orders(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: order-backend
+            port:
+              number: 8000
+---
+# Payment Service Ingress
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: payment-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /payments$1$2
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /api/payments(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: payment-backend
+            port:
+              number: 8000
+---
+# Product Service Ingress
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: product-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /products$1$2
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /api/products(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: product-backend
+            port:
+              number: 5000
+---
+# Recommendation Service Ingress - Main recommendations endpoint
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: recommendation-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /api/v1/recommendations/$1$2$3
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      # /api/recommendations/user/* and /api/recommendations/product/*
+      - path: /api/recommendations/(user|product)(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: recommendation-backend
+            port:
+              number: 8000
+---
+# Recommendation Service - Events endpoint
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: recommendation-events-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /api/v1/events$1$2
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /api/recommendations/events(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: recommendation-backend
+            port:
+              number: 8000
+---
+# Recommendation Service - Trending endpoint
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: recommendation-trending-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /api/v1/trending$1$2
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /api/recommendations/trending(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: recommendation-backend
+            port:
+              number: 8000
+---
+# Recommendation Service - Feedback endpoint
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: recommendation-feedback-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /api/v1/feedback$1$2
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /api/recommendations/feedback(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: recommendation-backend
+            port:
+              number: 8000
+---
+# Recommendation Service - Admin endpoint
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: recommendation-admin-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /api/v1/admin$1$2
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /api/recommendations/admin(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: recommendation-backend
+            port:
+              number: 8000
+---
+# Frontend Ingress
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: frontend-ingress
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: unified-frontend
+            port:
+              number: 80
+

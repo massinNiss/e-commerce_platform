@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-backend
+  labels:
+    app: order-backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: order-backend
+  template:
+    metadata:
+      labels:
+        app: order-backend
+    spec:
+      containers:
+      - name: order-backend
+        image: order-backend:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8000
+        env:
+        - name: POSTGRES_USER
+          valueFrom:
+            secretKeyRef:
+              name: db-secrets
+              key: postgres-user
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: db-secrets
+              key: order-db-password
+        - name: DATABASE_URL
+          value: "postgresql+psycopg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@order-db:5432/orderdb"
+        - name: AUTH_SERVICE_URL
+          value: "http://auth-backend:8000"
+        - name: PRODUCT_SERVICE_URL
+          value: "http://product-backend:5000"
+        - name: PAYMENT_SERVICE_URL
+          value: "http://payment-backend:8000"
+        - name: POSTGRES_SERVER
+          value: "order-db"
+        - name: POSTGRES_PORT
+          value: "5432"
+        - name: POSTGRES_DB
+          value: "orderdb"
+        - name: PROJECT_NAME
+          value: "Order Service"
+        - name: SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: jwt-secret-key
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-backend
+spec:
+  selector:
+    app: order-backend
+  ports:
+  - port: 8000
+    targetPort: 8000
+

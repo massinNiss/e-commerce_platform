@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-backend
+  labels:
+    app: payment-backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: payment-backend
+  template:
+    metadata:
+      labels:
+        app: payment-backend
+    spec:
+      containers:
+      - name: payment-backend
+        image: payment-backend:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8000
+        env:
+        - name: POSTGRES_USER
+          valueFrom:
+            secretKeyRef:
+              name: db-secrets
+              key: postgres-user
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: db-secrets
+              key: payment-db-password
+        - name: DB_HOST
+          value: "payment-db"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          value: "paymentdb"
+        - name: DATABASE_URL
+          value: "postgresql+asyncpg://postgres:aissam2020@payment-db:5432/paymentdb"
+        - name: SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: jwt-secret-key
+        # SMTP Email Configuration for payment confirmations
+        - name: MAIL_SERVER
+          value: "smtp.gmail.com"
+        - name: MAIL_PORT
+          value: "587"
+        - name: MAIL_STARTTLS
+          value: "true"
+        - name: MAIL_SSL_TLS
+          value: "false"
+        - name: USE_CREDENTIALS
+          value: "true"
+        - name: VALIDATE_CERTS
+          value: "true"
+        - name: MAIL_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: smtp-username
+        - name: MAIL_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: smtp-password
+        - name: MAIL_FROM
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: smtp-username
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-backend
+spec:
+  selector:
+    app: payment-backend
+  ports:
+  - port: 8000
+    targetPort: 8000
+

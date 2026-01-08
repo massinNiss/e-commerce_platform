@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: product-backend
+  labels:
+    app: product-backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: product-backend
+  template:
+    metadata:
+      labels:
+        app: product-backend
+    spec:
+      containers:
+      - name: product-backend
+        image: product-backend:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 5000
+        env:
+        - name: DB_HOST
+          value: "product-db"
+        - name: DB_USER
+          value: "root"
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: db-secrets
+              key: mysql-root-password
+        - name: DB_NAME
+          value: "eshop"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: product-backend
+spec:
+  selector:
+    app: product-backend
+  ports:
+  - port: 5000
+    targetPort: 5000
+
